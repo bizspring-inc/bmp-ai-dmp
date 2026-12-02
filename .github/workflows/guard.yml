@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # PLAN 무접촉 가드의 origin/<base>...HEAD 비교에 공통 조상이 필요하다
 
       # 1. .env 안의 고위험 키만 차단 (VITE_ anon/publishable 공개키는 허용 — Lovable 호환)
       - name: Guard .env contents
