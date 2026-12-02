@@ -66,6 +66,8 @@ data-worker 에 업로드 · 대조가 이미 있었다(`POST /dmp/adid/upload-d
 | B-6f | RPC 2개가 BigQuery 결과를 먼저 쓰게 + `dmp_extract_ads_ids` 조합 필터의 업로드 소속에 BigQuery 결과 인정 | `migration_upload_rpc_bq_matched.sql`(운영 미적용) · `rollback_…sql` | 초안 |
 | B-6g | 382만 행 원천으로 건수 대조(장연주 님 수작업 결과와 비교) | 시험 | 병합 · 배포 뒤 |
 
+**적용 순서(필수)**: #109 병합 · Railway 배포 → 동기화 실측 → 마이그 적용 → 이 레포 PR 병합(Vercel). 순서를 바꾸면 필터 조합 미리보기 · 추출이 0이 된다. Vercel `DMP_MCP_API_KEY` 와 워커 키(env 또는 `de_admin_credentials.dmp_mcp_api_key`)가 같아야 한다.
+
 ⚠️ 남은 위험: 대조는 요청 한 번 안에서 끝난다(동기). 382만 행에서 Railway 요청 시간 한도를 넘는지 B-6g 에서 실측하고, 넘으면 그때 비동기로 바꾼다.
 
 ## 7. 게이트

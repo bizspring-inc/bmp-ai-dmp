@@ -5,7 +5,7 @@ import { createHmac, randomBytes } from "crypto";
 export const UPLOAD_TOKEN_TTL_SEC = 300;
 
 export function newUploadSessionId(now: number = Date.now()): string {
-  return `upload_${now}_${randomBytes(4).toString("hex")}`;
+  return `upload_${now}_${randomBytes(16).toString("hex")}`;
 }
 
 export function signUploadToken(

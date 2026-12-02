@@ -1,4 +1,5 @@
 -- 위 마이그를 되돌린다. 적용 직전 운영 정의(2026-12-02 조회)로 복원한다.
+-- 1) 2) 는 동작이 같은 본문이며 공백 차이로 md5 는 원래 값과 다르다. 3) 은 md5 까지 원래 값으로 돌아간다.
 begin;
 CREATE OR REPLACE FUNCTION public.dmp_upload_audience_count(p_session_id text)
  RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'

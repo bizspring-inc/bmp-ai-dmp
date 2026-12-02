@@ -6,6 +6,7 @@
 --   dmp_extract_ads_ids        81bed7c48b20e338a6d24655d6c42b6f
 --   dmp_upload_audience_count  bf1809a9a278684132c7a39bacef1ec6
 --   dmp_match_uploaded_ads     94c501278f118de932b3d22ace219c0e
+-- 색인: de_dmp_bq_matched_ads PK(session_id, ads_id) 가 있어 3)의 EXISTS 는 색인으로 찾는다(2026-12-02 확인).
 -- 권한: CREATE OR REPLACE 라 기존 EXECUTE 권한을 그대로 둔다(이 파일은 권한을 바꾸지 않는다).
 
 begin;
@@ -35,6 +36,8 @@ AS $function$
 $function$;
 
 -- 2) 옛 업로드 경로(/api/adid-upload)의 매칭 집계: 같은 세션의 BigQuery 결과가 있으면 그것을 쓴다.
+--    (직접 업로드는 de_dmp_uploaded_audience 를 채우지 않으므로 이 분기는 옛 경로 세션에 BigQuery 결과가 함께 있을 때만 쓰인다.
+--     그 경우가 아니면 total_uploaded 는 NULL 이다.)
 CREATE OR REPLACE FUNCTION public.dmp_match_uploaded_ads(p_session_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
