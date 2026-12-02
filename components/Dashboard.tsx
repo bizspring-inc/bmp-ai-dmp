@@ -1269,44 +1269,44 @@ export default function Dashboard({ user, onLogout }: { user: DmpUser; onLogout:
                 <input type="file" accept=".csv,.txt,.tsv" style={{ display: "none" }} disabled={uploading} onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  // A-1: 서버(Vercel) 요청 본문 한계 4.5MB — 초과분은 서버에 닿기 전 차단되므로 사전 안내
+                  // 워커(Railway) 직접 업로드: Vercel 본문 한계(4.5MB)를 거치지 않는다.
+                  // 대조 대상 = BigQuery 전체 모집단(feature_adid ∪ bsa_audience) — 화면 미러(약 1/9) 아님.
                   const MB = 1024 * 1024;
-                  if (file.size > 3.5 * MB) {
-                    alert(
-                      `파일이 너무 큽니다 (${(file.size / MB).toFixed(1)}MB).\n\n` +
-                      `한 번에 업로드 가능한 크기는 3.5MB까지입니다.\n` +
-                      `ADID만 담긴 파일 기준 약 10만 건에 해당합니다.\n\n` +
-                      `파일을 나누어 순서대로 업로드해 주세요.\n` +
-                      `(ADID 외 다른 열이 함께 있으면 건수가 더 적어질 수 있습니다)`
-                    );
+                  const MAX_MB = 200;
+                  if (file.size > MAX_MB * MB) {
+                    alert(`파일이 너무 큽니다 (${(file.size / MB).toFixed(1)}MB).\n한 번에 ${MAX_MB}MB까지 업로드할 수 있습니다. 파일을 나누어 업로드해 주세요.`);
                     e.target.value = "";
                     return;
                   }
                   setUploading(true);
                   try {
-                    const fd = new FormData();
-                    fd.append("file", file);
-                    const res = await fetch("/api/adid-upload", { method: "POST", body: fd });
-                    // A-2: 서버가 JSON이 아닌 응답(413/504 등)을 줄 때 원인을 그대로 알린다
-                    const ct = res.headers.get("content-type") || "";
-                    if (!ct.includes("application/json")) {
-                      const raw = (await res.text()).slice(0, 200);
+                    const tRes = await fetch("/api/adid-upload-token", { method: "POST" });
+                    const tData = await tRes.json().catch(() => null);
+                    if (!tRes.ok || !tData?.success) {
+                      alert(tRes.status === 401 ? "로그인이 만료되었습니다. 다시 로그인해 주세요." : `업로드 준비 실패: ${tData?.error || `HTTP ${tRes.status}`}`);
+                      return;
+                    }
+                    const res = await fetch(tData.upload_url, {
+                      method: "POST",
+                      headers: { Authorization: `Bearer ${tData.token}`, "Content-Type": "application/octet-stream" },
+                      body: file,
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data) {
+                      const detail = data?.detail || `HTTP ${res.status}`;
                       alert(
-                        res.status === 413
-                          ? `파일이 너무 커서 서버가 거부했습니다 (413).\n파일을 나누어 업로드해 주세요.`
-                          : res.status === 504
-                            ? `처리 시간이 초과되었습니다 (504).\n파일을 더 작게 나누어 업로드해 주세요.`
-                            : `업로드 실패 (HTTP ${res.status})\n${raw}`
+                        detail === "upload_token_expired"
+                          ? "업로드 준비 시간(5분)이 지났습니다. 다시 시도해 주세요."
+                          : `업로드 실패: ${detail}`
                       );
                       return;
                     }
-                    const data = await res.json();
-                    if (data.success) {
-                      setUploadSession(data.session_id);
-                      setUploadInfo({ total: data.total_uploaded, matched: data.matched, rate: data.match_rate });
-                    } else {
-                      alert("업로드 실패: " + (data.error || "Unknown error"));
+                    if (!data.total_uploaded) {
+                      alert("파일에서 올바른 ADID를 찾지 못했습니다.");
+                      return;
                     }
+                    setUploadSession(data.session_id || tData.session_id);
+                    setUploadInfo({ total: data.total_uploaded, matched: data.matched, rate: data.match_rate });
                   } catch (err: any) {
                     alert("업로드 에러: " + err.message);
                   } finally {

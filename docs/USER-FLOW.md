@@ -64,6 +64,7 @@ DMP에서 오디언스를 만들어 런컴으로 송출하는 경로는 **2가�
 - ⚠️ **EF 추출 한계(중요)**: 담기·송출은 아래 축만 실제 추출된다.
   `sex · age_group · region · (city·district) · major/middle/subcategory · shop_category · upload_session · cat1 · apprl`
   → **지하철 역·노선, 멤버십 가맹점·적립앱·요일·금액구간은 추출 불가(탐색 전용)**. 담기 시 "탐색 전용, 데모그래픽만 반영"으로 정직 표기.
+- **ADID 파일 업로드(카드 탭, 2026-12-02 초안 · 운영 미반영)**: 화면이 `/api/adid-upload-token`(로그인 필수, 5분 · 세션 묶음 토큰)을 받아 파일을 data-worker `/dmp/adid/upload-direct` 에 **직접** 올린다(Vercel 4.5MB 한계 없음, 화면 상한 200MB). 대조 대상 = BigQuery 전체 모수(feature_adid ∪ bsa_audience), 결과는 `de_dmp_bq_matched_ads` 에 세션 단위로 동기화된다. 표시 = 「매칭 / 업로드 (비율)」. 업로드만 골라 추출하면 합집합 결과 전체를 쓰고, 다른 필터와 조합하면 bsa 미러 안에서만 걸러진다(미러에 없는 feature 전용 ADID 는 조합 필터에서 빠진다). 옛 경로 `/api/adid-upload` 는 되돌리기용으로 남긴다.
 
 ### 2-3. 오디언스 카트 (`CartDrawer.tsx`)
 - 담긴 조각(필터/페르소나/AI 테이블) 확인·제거·합계.
@@ -99,6 +100,7 @@ DMP에서 오디언스를 만들어 런컴으로 송출하는 경로는 **2가�
 | 라벨 오버라이드 | `de_dmp_label_overrides` (`/api/label-overrides`) |
 | 송출 | Edge Function `dmp-target-export` (필터 모드 / `bq_audience_table` 모드) → 런컴 |
 | 전송 이력 | `de_dmp_export_history` (`/api/exports`) |
+| ADID 업로드 대조 | `/api/adid-upload-token` → data-worker `/dmp/adid/upload-direct` → BQ `dmp_data.uploaded_audience` → `de_dmp_bq_matched_ads`(세션 단위) |
 
 ---
 
