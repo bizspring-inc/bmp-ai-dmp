@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
+import { SUPABASE_SERVER_KEY } from "@/lib/supabaseServerKey";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://ihzttwgqahhzlrqozleh.supabase.co";
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
+// 서버 전용 키 우선(lib/supabaseServerKey.ts). 공개용 키는 전환 기간 대체값으로만 쓴다.
+const SUPABASE_KEY = SUPABASE_SERVER_KEY;
 
 function headers() {
   return {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
     "Content-Type": "application/json",
     Prefer: "return=representation",
   };
