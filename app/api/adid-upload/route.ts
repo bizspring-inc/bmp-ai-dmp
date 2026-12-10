@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SUPABASE_SERVER_KEY } from "@/lib/supabaseServerKey";
 
 export const dynamic = "force-dynamic";
 // A-3: 대용량 업로드(≈10만건)는 실측 50초 소요 → 기본 한계 초과 방지
 export const maxDuration = 300;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://ihzttwgqahhzlrqozleh.supabase.co";
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
+// 서버 전용 키 우선(lib/supabaseServerKey.ts). 공개용 키는 전환 기간 대체값으로만 쓴다.
+const SUPABASE_KEY = SUPABASE_SERVER_KEY;
 
 export async function POST(req: NextRequest) {
-  if (!SUPABASE_ANON_KEY) {
+  if (!SUPABASE_KEY) {
     return NextResponse.json({ success: false, error: "Missing key" }, { status: 500 });
   }
 
   const headers = {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
     "Content-Type": "application/json",
     Prefer: "return=minimal,resolution=ignore-duplicates",  // T-ADID-UPLOAD-BUG: ON CONFLICT DO NOTHING
   };

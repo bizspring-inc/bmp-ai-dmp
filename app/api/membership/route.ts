@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SUPABASE_SERVER_KEY } from "@/lib/supabaseServerKey";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://ihzttwgqahhzlrqozleh.supabase.co";
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
+// 서버 전용 키 우선(lib/supabaseServerKey.ts). 공개용 키는 전환 기간 대체값으로만 쓴다.
+const SUPABASE_KEY = SUPABASE_SERVER_KEY;
 
 // 가맹점 코드(partner_cd) → 한글 업종명 해석용 정본 매핑.
 // 정본: de_dmp_category_code(sub_code → subcategory). RPC는 코드만 반환하므로 여기서 라벨을 부착한다.
@@ -12,7 +14,7 @@ async function getPartnerLabelMap(): Promise<Record<string, string>> {
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/de_dmp_category_code?select=sub_code,subcategory`,
-      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
     );
     if (!res.ok) return {};
     const rows: { sub_code: number | string; subcategory: string }[] = await res.json();
@@ -30,7 +32,7 @@ async function getIndustryOverrides(): Promise<Record<string, string>> {
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/de_dmp_label_overrides?ns=eq.industry&select=code,label`,
-      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }, cache: "no-store" }
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, cache: "no-store" }
     );
     if (!res.ok) return {};
     const rows: { code: string; label: string }[] = await res.json();
@@ -43,8 +45,8 @@ async function getIndustryOverrides(): Promise<Record<string, string>> {
 }
 
 export async function POST(req: NextRequest) {
-  if (!SUPABASE_ANON_KEY)
-    return NextResponse.json({ success: false, error: "Missing SUPABASE_ANON_KEY" }, { status: 500 });
+  if (!SUPABASE_KEY)
+    return NextResponse.json({ success: false, error: "Missing Supabase server key" }, { status: 500 });
 
   const body = await req.json();
   const { partner_cd, hour, dow, amt_bucket, sex, age, app_group } = body;
@@ -56,7 +58,7 @@ export async function POST(req: NextRequest) {
         ? `?app_group=eq.${encodeURIComponent(app_group)}&select=app_group,sex,age_group,ads_id_count`
         : "?select=app_group,sex,age_group,ads_id_count";
       const pRes = await fetch(`${SUPABASE_URL}/rest/v1/de_dmp_cube_membership_platform${qs}`, {
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
       });
       const rows: { app_group: string; sex: string; age_group: string; ads_id_count: number }[] =
         await pRes.json();
@@ -100,8 +102,8 @@ export async function POST(req: NextRequest) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/dmp_membership_dashboard`, {
       method: "POST",
       headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
         "Content-Type": "application/json",
         Prefer: "return=representation",
       },

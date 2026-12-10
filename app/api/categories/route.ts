@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { SUPABASE_SERVER_KEY } from "@/lib/supabaseServerKey";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://ihzttwgqahhzlrqozleh.supabase.co";
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
+// 서버 전용 키 우선(lib/supabaseServerKey.ts). 공개용 키는 전환 기간 대체값으로만 쓴다.
+const SUPABASE_KEY = SUPABASE_SERVER_KEY;
 
 export async function GET() {
-  if (!SUPABASE_ANON_KEY) {
+  if (!SUPABASE_KEY) {
     return NextResponse.json({ success: false, error: "Missing key" }, { status: 500 });
   }
   try {
@@ -12,8 +14,8 @@ export async function GET() {
       `${SUPABASE_URL}/rest/v1/de_dmp_category_code?select=major_category,middle_category,subcategory,sub_code&order=major_category,middle_category,sub_code`,
       {
         headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
         },
       }
     );
