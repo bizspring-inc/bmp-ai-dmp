@@ -67,11 +67,16 @@ export async function POST(req: NextRequest) {
         const matched = upData?.matched || 0;
         const total = upData?.total || 1;
         const upRatio = matched / total;
-        data.data.estimated_audience = Math.round(data.data.estimated_audience * upRatio);
+        // 업로드만 고른 경우: BigQuery 합집합 대조 결과 전체가 대상이다(추출 함수의 업로드 단독 분기와 같다).
+        // 다른 필터와 조합하면 bsa 미러 안에서만 걸러지므로 bsa 겹침 비율을 쓴다.
+        const uploadOnly = segments.length === 0 && !shopCategory && typeof upData?.matched_union === "number";
+        data.data.estimated_audience = uploadOnly
+          ? upData.matched_union
+          : Math.round(data.data.estimated_audience * upRatio);
         data.data.selectivity = data.data.total_audience > 0
           ? Math.round((data.data.estimated_audience / data.data.total_audience) * 1000000) / 1000000
           : 0;
-        data.data.upload_filter = { matched, total, ratio: Math.round(upRatio * 10000) / 10000 };
+        data.data.upload_filter = { matched, total, ratio: Math.round(upRatio * 10000) / 10000, ...(uploadOnly ? { matched_union: upData.matched_union, upload_only: true } : {}) };
       }
     }
 

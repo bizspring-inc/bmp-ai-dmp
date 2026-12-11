@@ -55,6 +55,21 @@
 
 합계 4~6일(추정). 2단계는 data-worker 레포 작업이라 그 레포의 규칙과 배포 절차를 따른다.
 
+## 6-1. 착수 사전 확인 결과 (2026-12-02) — 단계 1~3 축소
+
+data-worker 에 업로드 · 대조가 이미 있었다(`POST /dmp/adid/upload-direct` = 단기 서명 토큰 검증 → BigQuery `dmp_data.uploaded_audience` 적재 → feature_adid(최신 스냅샷) ∪ bsa_audience 합집합 대조, `GET /dmp/adid/session/{id}`). 그래서 새 표 · 버킷 · 비동기 큐를 만들지 않고 아래로 바꾼다.
+
+| 조각 | 내용 | 위치 | 상태 |
+|---|---|---|---|
+| B-6d | 대조 직후 `de_dmp_bq_matched_ads` 세션 단위 동기화(지우고 다시 넣기 · 건수 대조) + 토큰 `sid` 대조 + 불변식 속성 시험(Hypothesis 150건) | bizspring-python-workers `data-worker` | 초안 PR #109 |
+| B-6e | 토큰 발급 라우트 `/api/adid-upload-token`(로그인 · 5분 · 세션 묶음, 워커와 같은 HMAC 형식) + 화면 직접 업로드(3.5MB 제한 제거, 상한 200MB) | 이 레포 | 초안 PR |
+| B-6f | RPC 2개가 BigQuery 결과를 먼저 쓰게 + `dmp_extract_ads_ids` 조합 필터의 업로드 소속에 BigQuery 결과 인정 | `migration_upload_rpc_bq_matched.sql`(운영 미적용) · `rollback_…sql` | 초안 |
+| B-6g | 382만 행 원천으로 건수 대조(장연주 님 수작업 결과와 비교) | 시험 | 병합 · 배포 뒤 |
+
+**적용 순서(필수)**: #109 병합 · Railway 배포 → 동기화 실측 → 마이그 적용 → 이 레포 PR 병합(Vercel). 순서를 바꾸면 필터 조합 미리보기 · 추출이 0이 된다. Vercel `DMP_MCP_API_KEY` 와 워커 키(env 또는 `de_admin_credentials.dmp_mcp_api_key`)가 같아야 한다.
+
+⚠️ 남은 위험: 대조는 요청 한 번 안에서 끝난다(동기). 382만 행에서 Railway 요청 시간 한도를 넘는지 B-6g 에서 실측하고, 넘으면 그때 비동기로 바꾼다.
+
 ## 7. 게이트
 
 - 표 신설 · RPC 변경 = 운영 DB(growthplatform) 변경 → 마이그 초안 PR 뒤 찰스 승인
